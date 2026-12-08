@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "海外酒店多平台比价助手",
+  "version": "1.6.23",
+  "description": "个人免费轻量工具：聚合 Booking、Agoda、Klook、Airbnb、去哪儿(小程序同步)、同程海外含税价，自动评分归一化与近地铁筛选，支持导出 iPhone 离线版。",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.airbnb.cn/s/*",
+        "https://*.airbnb.com/s/*",
+        "https://*.booking.com/searchresults*",
+        "https://*.agoda.com/*",
+        "https://*.klook.cn/zh-CN/hotels/*",
+        "https://*.klook.com/*/hotels/*",
+        "https://www.ly.com/hotel/*"
+      ],
+      "js": ["airbnb_coord_hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+  "permissions": [
+    "tabs",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://*.booking.com/*",
+    "https://*.agoda.com/*",
+    "https://*.klook.com/*",
+    "https://*.klook.cn/*",
+    "https://*.airbnb.com/*",
+    "https://*.airbnb.cn/*",
+    "https://*.qunar.com/*",
+    "https://*.ly.com/*",
+    "http://127.0.0.1:8766/*",
+    "http://localhost:8766/*",
+    "https://nominatim.openstreetmap.org/*",
+    "https://overpass-api.de/*",
+    "https://open.er-api.com/*"
+  ],
+  "action": {
+    "default_title": "海外酒店比价助手",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

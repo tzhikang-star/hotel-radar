@@ -1,0 +1,9 @@
+{
+  "name": "海外酒店多平台比价助手",
+  "short_name": "酒店比价",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#ffffff",
+  "lang": "zh-CN"
+}

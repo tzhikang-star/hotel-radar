@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="海外酒店比价" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>海外酒店多平台比价工作台</title>
+  <link rel="manifest" href="app-manifest.json" />
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="app-shell">
+  <!-- ===== Row 1: 主导航栏 + 一体化现代搜索胶囊 ===== -->
+  <header class="topbar" id="searchPanel">
+    <div class="topbar-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21h18"></path>
+          <path d="M5 21V7l8-4v18"></path>
+          <path d="M19 21V11l-6-4"></path>
+          <path d="M9 9h.01M9 13h.01M9 17h.01"></path>
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <h1>海外酒店比价</h1>
+        <span class="mode-badge" id="modeBanner">
+          <span class="mode-dot" aria-hidden="true"></span>
+          <span id="modeBannerText">检测中</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="search-capsule" role="search">
+      <div class="sc-seg sc-query">
+        <svg class="sc-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+          <circle cx="12" cy="10" r="3"></circle>
+        </svg>
+        <div class="sc-stack">
+          <label for="inputQuery">目的地</label>
+          <input id="inputQuery" class="sc-input" type="text" placeholder="首尔 明洞 / 东京新宿 / 曼谷..." autocomplete="off" />
+        </div>
+      </div>
+
+      <span class="sc-divider" aria-hidden="true"></span>
+
+      <div class="sc-seg sc-date">
+        <div class="sc-stack">
+          <label for="inputCheckIn">入住</label>
+          <input id="inputCheckIn" class="sc-input" type="date" />
+        </div>
+      </div>
+
+      <span class="sc-divider" aria-hidden="true"></span>
+
+      <div class="sc-seg sc-date">
+        <div class="sc-stack">
+          <label for="inputCheckOut">退房</label>
+          <input id="inputCheckOut" class="sc-input" type="date" />
+        </div>
+      </div>
+
+      <span class="sc-divider" aria-hidden="true"></span>
+
+      <div class="sc-guests-group">
+        <div class="sc-seg sc-num">
+          <div class="sc-stack">
+            <label for="inputAdults">成人</label>
+            <input id="inputAdults" class="sc-input sc-num-input" type="number" min="1" max="12" value="2" />
+          </div>
+        </div>
+        <div class="sc-seg sc-num">
+          <div class="sc-stack">
+            <label for="inputChildren">儿童</label>
+            <input id="inputChildren" class="sc-input sc-num-input" type="number" min="0" max="6" value="0" />
+          </div>
+        </div>
+        <div class="sc-seg sc-num">
+          <div class="sc-stack">
+            <label for="inputRooms">房间</label>
+            <input id="inputRooms" class="sc-input sc-num-input" type="number" min="1" max="6" value="1" />
+          </div>
+        </div>
+      </div>
+
+      <button id="btnSearchAll" class="sc-submit" type="button" title="一键抓取已选平台高分含税价">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <span id="btnSearchAllLabel">比价</span>
+      </button>
+    </div>
+
+    <div class="topbar-actions" id="headerActions">
+      <button class="tb-btn" id="btnManualAdd" type="button" title="手动录入酒店报价">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        <span>录入</span>
+      </button>
+      <button class="tb-btn" id="btnRatingConfig" type="button" title="10分制评分换算设置">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+        <span>评分</span>
+      </button>
+      <div class="menu-wrap" id="moreMenuWrap">
+        <button class="tb-btn" id="btnMoreMenu" type="button" popovertarget="moreMenuPanel">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
+          <span>更多</span>
+        </button>
+        <div class="popover-panel dropdown-menu" id="moreMenuPanel" popover="auto">
+          <button class="dd-item" id="btnImportJson" type="button">导入 JSON 数据</button>
+          <button class="dd-item" id="btnExportJson" type="button">导出 JSON 备份</button>
+          <button class="dd-item" id="btnExportIphone" type="button">导出离线版 (.html)</button>
+          <div class="dd-sep"></div>
+          <button class="dd-item" id="btnLoadDemo" type="button">载入东京新宿演示数据</button>
+          <button class="dd-item dd-danger" id="btnClearData" type="button">清空当前列表</button>
+        </div>
+      </div>
+      <input type="file" id="fileImportInput" accept=".json" style="display:none" />
+    </div>
+  </header>
+
+  <!-- 离线导出摘要条 -->
+  <div class="offline-strip" id="offlineSummaryBar" style="display:none;">
+    <div>
+      <strong id="offlineTitle">离线比价清单</strong>
+      <span id="offlineMeta" class="offline-meta"></span>
+    </div>
+    <span class="tag tag-green">离线可读 · 全部筛选排序可用</span>
+  </div>
+
+  <!-- 儿童年龄细条（仅当儿童 >= 1 时展开） -->
+  <div class="child-ages-strip" id="childAgesRow" style="display:none;"></div>
+
+  <!-- ===== Row 2: 紧凑二级工具条（左 6 平台胶囊 + 右高频筛选与原生 Popover 抽屉） ===== -->
+  <section class="subbar">
+    <div class="platform-bar" id="platformBar"></div>
+
+    <div class="subbar-filters">
+      <select id="filterMinRating" class="pill-select" aria-label="最低综合评分" title="最低综合评分（10分制）">
+        <option value="0">评分：不限</option>
+        <option value="7">评分 ≥ 7.0</option>
+        <option value="7.5">评分 ≥ 7.5</option>
+        <option value="8">评分 ≥ 8.0</option>
+        <option value="8.5">评分 ≥ 8.5</option>
+        <option value="9" selected>评分 ≥ 9.0</option>
+      </select>
+
+      <select id="filterMinStar" class="pill-select" aria-label="最低星级" title="最低星级/钻级筛选（不带星级信息的民宿或房源依然会保留显示）">
+        <option value="0">星级：不限</option>
+        <option value="3" selected>≥ 3星 (含无星级)</option>
+        <option value="4">≥ 4星 (含无星级)</option>
+        <option value="5">5星 (含无星级)</option>
+      </select>
+
+      <select id="filterMaxRadius" class="pill-select" aria-label="范围半径" title="距目标范围半径">
+        <option value="">范围：不限</option>
+        <option value="1">范围 ≤ 1 km</option>
+        <option value="2">范围 ≤ 2 km</option>
+        <option value="3">范围 ≤ 3 km</option>
+        <option value="4">范围 ≤ 4 km</option>
+        <option value="5" selected>范围 ≤ 5 km</option>
+      </select>
+
+      <select id="filterSubwayDist" class="pill-select" aria-label="近地铁距离" title="近地铁距离阈值">
+        <option value="" selected>地铁：不限</option>
+        <option value="300">地铁 ≤ 300m</option>
+        <option value="500">地铁 ≤ 500m</option>
+        <option value="600">地铁 ≤ 600m</option>
+        <option value="800">地铁 ≤ 800m</option>
+        <option value="1000">地铁 ≤ 1000m</option>
+      </select>
+
+      <select id="filterPriceMode" class="pill-select" aria-label="价格口径" title="价格展示口径">
+        <option value="nightly">每晚均价</option>
+        <option value="total" selected>全程总价</option>
+      </select>
+
+      <select id="filterCancelPolicy" class="pill-select" aria-label="免费取消筛选" title="退改筛选：选择「含未标注」可保留列表页未写退改政策的 Airbnb/同程/去哪儿/Klook 房源">
+        <option value="all" selected>退改：不限</option>
+        <option value="free_or_unknown">免费取消 (含未标注)</option>
+        <option value="free_strict">仅已标免费取消</option>
+      </select>
+
+      <div class="filter-popover-wrap" id="filterPopoverWrap">
+        <button class="pill-btn" id="btnToggleMoreFilters" type="button" popovertarget="filterBody">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="8" y1="12" x2="20" y2="12"></line><line x1="12" y1="18" x2="20" y2="18"></line></svg>
+          <span id="moreFiltersLabel">更多筛选</span>
+        </button>
+
+        <!-- 高级筛选原生 Popover 面板 -->
+        <div class="popover-panel filter-popover" id="filterBody" popover="auto">
+          <div class="fp-head">
+            <strong>高级筛选</strong>
+            <button class="btn-link-reset" id="btnResetFilters" type="button">重置全部</button>
+          </div>
+
+          <div class="fp-grid">
+            <div class="fp-field fp-full">
+              <label for="filterKeyword">关键词（中文名 / 英文名 / 地铁站）</label>
+              <input id="filterKeyword" class="input" type="text" placeholder="例如：Lotte / 明洞 / Shinjuku..." />
+            </div>
+
+            <div class="fp-field fp-full">
+              <label>含税价格区间（CNY ¥）</label>
+              <div class="price-range-box">
+                <input id="filterMinPrice" class="range-input" type="number" min="0" placeholder="最低 ¥" />
+                <span class="range-dash">–</span>
+                <input id="filterMaxPrice" class="range-input" type="number" min="0" placeholder="最高 ¥" />
+              </div>
+            </div>
+
+            <div class="fp-field">
+              <label for="filterMinReviews">评论数下限</label>
+              <select id="filterMinReviews" class="select">
+                <option value="0">不限</option>
+                <option value="50">≥ 50 条</option>
+                <option value="200">≥ 200 条</option>
+                <option value="500">≥ 500 条</option>
+                <option value="1000">≥ 1000 条</option>
+              </select>
+            </div>
+
+            <div class="fp-field">
+              <label for="filterPropertyType">房源类型</label>
+              <select id="filterPropertyType" class="select">
+                <option value="all">全部房源</option>
+                <option value="hotel">仅看酒店</option>
+                <option value="homestay">仅看民宿</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="fp-checks">
+            <label class="chip-check"><input type="checkbox" id="chkFreeParking" /><span>免费停车</span></label>
+            <label class="chip-check"><input type="checkbox" id="chkNearSubway" /><span>靠近地铁站</span></label>
+            <label class="chip-check"><input type="checkbox" id="chkFavOnly" /><span id="favOnlyLabel">仅看收藏</span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Row 3: 100vh 全视口双栏工作台 ===== -->
+  <main class="workspace" id="resultsWorkspace">
+    <!-- 左栏：独立滚动结果流 -->
+    <section class="list-pane">
+      <div class="list-pane-head">
+        <div class="result-meta" id="resultMeta">共 <strong>0</strong> 家</div>
+        <div class="sort-segmented" id="sortButtons">
+          <button class="sort-btn active" data-sort="rating" type="button">评分 ↓</button>
+          <button class="sort-btn" data-sort="price" type="button">价格 ↑</button>
+          <button class="sort-btn" data-sort="reviews" type="button">评论 ↓</button>
+          <button class="sort-btn" data-sort="distance" type="button">距离 ↑</button>
+        </div>
+        <button class="btn-map-mini" id="btnToggleMap" type="button" title="展开或收起右侧地图">收起地图</button>
+      </div>
+
+      <!-- 手动合并浮动条 -->
+      <div id="mergeBar" class="merge-banner" style="display:none;">
+        <span id="mergeBarText"></span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm btn-primary" id="btnConfirmMerge" type="button">合并</button>
+          <button class="btn btn-sm" id="btnCancelMerge" type="button">取消</button>
+        </div>
+      </div>
+
+      <div class="hotel-list" id="hotelList"></div>
+    </section>
+
+    <!-- 右栏：全出血高清 Google 交互式大地图 -->
+    <aside class="map-pane" id="mapPanel">
+      <div class="map-floating-bar">
+        <div class="map-floating-pill">
+          <span class="map-count" id="mapStatusText">地图准备就绪</span>
+          <button class="map-mini-btn map-mini-accent" id="btnGeocodeMissing" type="button" style="display:none;" title="用免费 OpenStreetMap 补充暂无坐标的酒店位置">补全位置</button>
+        </div>
+        <div class="map-floating-pill">
+          <label class="map-sub-toggle">
+            <input type="checkbox" id="chkMapSubways" checked />
+            <span>地铁站</span>
+          </label>
+          <span class="map-pill-sep" aria-hidden="true"></span>
+          <select id="selectMapStyle" class="map-style-select" aria-label="切换地图底图" title="切换地图底图">
+            <option value="google_zh" selected>Google 中文地图</option>
+            <option value="osm_hot">OSM 清爽底图</option>
+            <option value="osm_fr">OSM 详细街道</option>
+          </select>
+          <span class="map-pill-sep" aria-hidden="true"></span>
+          <button class="map-mini-btn" id="btnMapFitBounds" type="button" title="缩放至全部酒店">自适应</button>
+        </div>
+      </div>
+      <div id="hotelMap" class="hotel-map-canvas"></div>
+    </aside>
+  </main>
+
+  <!-- 评分规则设置原生 Dialog -->
+  <dialog class="modern-dialog" id="modalRating" closedby="any" aria-labelledby="modalRatingTitle">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <h2 id="modalRatingTitle">跨平台评分规则（统一 10 分制）</h2>
+        <button class="btn-icon-close" data-close-modal="modalRating" type="button" aria-label="关闭">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <p class="modal-desc">
+        全局统一为 <strong>0–10 分制</strong>：
+        <strong>Booking / Agoda</strong> 直接保留原始 10 分制分数；
+        <strong>Airbnb</strong> 按 <strong>点评原分 × 2</strong> 换算为 10 分制；
+        <strong>去哪儿 / 同程</strong>（5 分制）按 <strong>4.1 = 8.0、4.6 = 9.0、5.0 = 10.0</strong> 线性换算；
+        抓取期自动忽略 8.0 / 4.1 分以下低分酒店。你也可按需微调各平台映射锚点：
+      </p>
+      <table class="anchor-table">
+        <thead>
+          <tr>
+            <th>平台 (分制)</th>
+            <th>5.0分<br/><small>较差</small></th>
+            <th>6.5分<br/><small>普通</small></th>
+            <th>7.8分<br/><small>良好</small></th>
+            <th>8.8分<br/><small>优秀</small></th>
+            <th>9.6分<br/><small>顶尖</small></th>
+          </tr>
+        </thead>
+        <tbody id="anchorTableBody"></tbody>
+      </table>
+      <div class="modal-foot">
+        <button class="btn btn-sm" id="btnResetAnchors" type="button">恢复默认锚点</button>
+        <button class="btn btn-sm btn-primary" id="btnSaveAnchors" type="button">保存并重新评分</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 手动录入酒店原生 Dialog -->
+  <dialog class="modern-dialog" id="modalManualAdd" closedby="any" aria-labelledby="modalManualAddTitle">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <h2 id="modalManualAddTitle">手动录入 / 补充平台报价</h2>
+        <button class="btn-icon-close" data-close-modal="modalManualAdd" type="button" aria-label="关闭">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <form id="formManualAdd" class="modal-form">
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="maPlatform">所属平台</label>
+            <select id="maPlatform" class="select">
+              <option value="booking">Booking (10分制)</option>
+              <option value="agoda">Agoda (10分制)</option>
+              <option value="klook">Klook (5分制)</option>
+              <option value="airbnb">Airbnb 民宿 (5分制)</option>
+              <option value="qunar">去哪儿 (5分制)</option>
+              <option value="tongcheng">同程 (5分制)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="maName">酒店/民宿名称（必填）</label>
+            <input id="maName" class="input" required placeholder="例如：新宿格拉斯丽酒店 (Hotel Gracery Shinjuku)" />
+          </div>
+          <div class="field">
+            <label for="maNightlyPrice">每晚含税价（CNY 人民币）</label>
+            <input id="maNightlyPrice" class="input" type="number" min="1" required placeholder="例如：980" />
+          </div>
+          <div class="field">
+            <label for="maRating">平台原始评分</label>
+            <input id="maRating" class="input" type="number" step="0.01" min="0" max="10" placeholder="例如：8.8 或 4.6" />
+          </div>
+          <div class="field">
+            <label for="maReviews">评论数</label>
+            <input id="maReviews" class="input" type="number" min="0" placeholder="例如：1250" />
+          </div>
+          <div class="field">
+            <label for="maDistTarget">距目标地址（米，可选）</label>
+            <input id="maDistTarget" class="input" type="number" min="0" placeholder="例如：450" />
+          </div>
+          <div class="field">
+            <label for="maSubwayName">最近地铁站名（可选）</label>
+            <input id="maSubwayName" class="input" placeholder="例如：明洞站" />
+          </div>
+          <div class="field">
+            <label for="maSubwayDist">距地铁站（米，可选）</label>
+            <input id="maSubwayDist" class="input" type="number" min="0" placeholder="例如：260" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="maLink">预订链接（可选）</label>
+          <input id="maLink" class="input" type="url" placeholder="https://..." />
+        </div>
+        <div class="fp-checks" style="border-top:none;padding-top:2px;">
+          <label class="chip-check"><input type="checkbox" id="maFreeCancel" checked /><span>免费取消</span></label>
+          <label class="chip-check"><input type="checkbox" id="maFreeParking" /><span>免费停车</span></label>
+        </div>
+        <div class="modal-foot">
+          <button class="btn" data-close-modal="modalManualAdd" type="button">取消</button>
+          <button class="btn btn-primary" type="submit">加入比价列表</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
